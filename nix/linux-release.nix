@@ -1,9 +1,13 @@
+# The AppImage, the DEB and the RPM of sideband, from the shared packaging: the
+# DEB and the RPM install the whole closure under /opt/sideband, writable by
+# root alone, and put `tg` in /usr/bin.
 { pkgs
 , system
 , packageVersion
 , artifactVersion ? packageVersion
 , package
 , bundlers
+, dev-assets
 }:
 
 # Wrap the executable so it carries a CA store inside its own closure.
@@ -11,10 +15,10 @@
 # The Haskell `tls`/`x509-system` reads the host's `/etc/ssl/certs`
 # directly. On NixOS that directory only contains `ca-bundle.crt`
 # (no per-CA `.pem` files), so an AppImage run there sees an empty
-# trust store and `swap-wizard --price-source` fails with
-# `UnknownCa`. Exporting `SSL_CERT_FILE` / `SYSTEM_CERTIFICATE_PATH`
-# from the dev shell already fixes the source build; the wrapper
-# brings the same defaults to every release artifact.
+# trust store and every request fails with `UnknownCa`. Exporting
+# `SSL_CERT_FILE` / `SYSTEM_CERTIFICATE_PATH` from the dev shell
+# already fixes the source build; the wrapper brings the same defaults
+# to every release artifact.
 #
 # `--set-default` means an operator who already has a working
 # `SSL_CERT_FILE` exported keeps it; the wrapper only fills in the
@@ -22,8 +26,7 @@
 let
   packageWithCa = pkgs.symlinkJoin {
     name = "sideband-${packageVersion}-with-ca";
-    # The executable is `tg`, not `sideband`; the bundlers use mainProgram
-    # to find the AppImage/DEB/RPM entrypoint.
+    # the executable is `tg`, not `sideband`
     meta.mainProgram = "tg";
     paths = [ package ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
@@ -42,31 +45,31 @@ let
     '';
   };
 
-  appImage = bundlers.bundlers.${system}.toAppImage packageWithCa;
-  deb = bundlers.bundlers.${system}.toDEB packageWithCa;
-  rpm = bundlers.bundlers.${system}.toRPM packageWithCa;
+  # the product is called sideband and its one command tg, so the shared
+  # packaging names the AppImage after the command
+  bundle = dev-assets.lib.mkLinuxBundle {
+    inherit pkgs system bundlers artifactVersion;
+    executableName = "sideband";
+    commands = [ "tg" ];
+    version = packageVersion;
+    package = packageWithCa;
+  };
+  base = "sideband-${artifactVersion}-${system}";
+  image = "tg-${artifactVersion}-${system}.AppImage";
 in
 pkgs.runCommand
-  "sideband-${artifactVersion}-${system}-artifacts"
+  "${base}-artifacts"
   {
-    nativeBuildInputs = [ pkgs.coreutils pkgs.findutils ];
-    passthru = {
-      inherit appImage deb rpm packageWithCa;
-    };
+    nativeBuildInputs = [ pkgs.coreutils ];
+    passthru = { inherit packageWithCa; };
   } ''
   mkdir -p "$out"
 
-  cp -L ${appImage} "$out/sideband-${artifactVersion}-${system}.AppImage"
-  cp -L ${appImage} "$out/sideband.AppImage"
-
-  deb_file="$(find ${deb} -maxdepth 1 -type f -name '*.deb' | head -1)"
-  rpm_file="$(find ${rpm} -maxdepth 1 -type f -name '*.rpm' | head -1)"
-
-  test -n "$deb_file"
-  test -n "$rpm_file"
-
-  cp "$deb_file" "$out/sideband-${artifactVersion}-${system}.deb"
-  cp "$rpm_file" "$out/sideband-${artifactVersion}-${system}.rpm"
+  cp ${bundle}/${base}.{deb,rpm} "$out/"
+  cp ${bundle}/${image} "$out/"
+  # the AppImage under the names releases have always had
+  cp "$out/${image}" "$out/${base}.AppImage"
+  cp "$out/${image}" "$out/sideband.AppImage"
 
   (cd "$out" && sha256sum * > SHA256SUMS)
 ''

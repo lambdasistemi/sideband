@@ -29,7 +29,25 @@
     ./tg --help
     ```
 
-    Or install the `.deb` / `.rpm` from the same release.
+    Or install the DEB or the RPM (x86_64), which put `tg` in `/usr/bin`:
+
+    ```bash
+    v=0.1.2.0
+    base=https://github.com/lambdasistemi/sideband/releases/download/v$v
+
+    # Debian / Ubuntu
+    curl -LO "$base/sideband-$v-x86_64-linux.deb"
+    sudo dpkg -i "sideband-$v-x86_64-linux.deb"
+
+    # Fedora / RHEL
+    curl -LO "$base/sideband-$v-x86_64-linux.rpm"
+    sudo rpm -U --nosignature "sideband-$v-x86_64-linux.rpm"
+    ```
+
+    Only root can change what they install. An earlier package is replaced by
+    installing the new one over it; on a machine that also has Nix, an earlier
+    package with files under `/nix/store` stops the installation, which prints
+    what to do first.
 
 ## The hub daemon
 

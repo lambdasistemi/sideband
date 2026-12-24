@@ -47,7 +47,7 @@ concurrency:
 jobs:
   build-and-release:
     name: Build aarch64-darwin artifacts
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
       MODE: >-
@@ -87,6 +87,8 @@ jobs:
 
       - name: Mint a scoped tap token
         id: tap-token
+        # only where the tap is updated: a pull request may have no secrets
+        if: ${{ env.PUBLISH == 'true' || (github.event_name == 'workflow_dispatch' && env.MODE == 'dev-homebrew' && env.UPDATE_TAP == 'yes') }}
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ vars.CI_APP_ID }}
@@ -95,7 +97,7 @@ jobs:
           repositories: homebrew-tap
 
       - name: Build, smoke-test, and optionally publish Darwin Homebrew artifacts
-        uses: paolino/dev-assets/darwin-homebrew-release@9ac7c6280196ca7cea154ec78f091e2b6481abec
+        uses: paolino/dev-assets/darwin-homebrew-release@f0b6965054349ee866e4a1261efd378594382058
         with:
           mode: ${{ env.MODE }}
           tag: ${{ env.TAG }}
