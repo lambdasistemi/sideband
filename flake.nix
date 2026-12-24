@@ -13,6 +13,7 @@
     nixpkgs.follows = "haskellNix/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     dev-assets-mkdocs.url = "github:paolino/dev-assets?dir=mkdocs";
+    # the commit is in flake.lock; Dependabot moves it, with the workflows' pins
     dev-assets.url = "github:paolino/dev-assets";
     bundlers.url = "github:NixOS/bundlers";
   };
@@ -45,16 +46,17 @@
 
         linuxReleasePackages = pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
           linux-release-artifacts = import ./nix/linux-release.nix {
-            inherit pkgs system packageVersion bundlers;
+            inherit pkgs system packageVersion bundlers dev-assets;
             package = project.packages.main;
           };
           linux-dev-release-artifacts = import ./nix/linux-release.nix {
-            inherit pkgs system packageVersion bundlers;
+            inherit pkgs system packageVersion bundlers dev-assets;
             artifactVersion = devArtifactVersion;
             package = project.packages.main;
           };
-          linux-artifact-smoke =
-            import ./nix/linux-artifact-smoke.nix { inherit pkgs system; };
+          linux-artifact-smoke = import ./nix/linux-artifact-smoke.nix {
+            inherit pkgs system dev-assets;
+          };
         };
 
         mkDarwinHomebrewBundle =

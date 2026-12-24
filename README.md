@@ -38,8 +38,24 @@ nix run github:lambdasistemi/sideband -- status
 nix profile install github:lambdasistemi/sideband
 ```
 
-**Linux** — grab the `AppImage` / `.deb` / `.rpm` from the
-[latest release](https://github.com/lambdasistemi/sideband/releases/latest).
+**Linux (x86_64)** — the DEB or the RPM, which put `tg` in `/usr/bin`:
+
+```bash
+v=0.1.2.0
+base=https://github.com/lambdasistemi/sideband/releases/download/v$v
+
+# Debian / Ubuntu
+curl -LO "$base/sideband-$v-x86_64-linux.deb"
+sudo dpkg -i "sideband-$v-x86_64-linux.deb"
+
+# Fedora / RHEL
+curl -LO "$base/sideband-$v-x86_64-linux.rpm"
+sudo rpm -U --nosignature "sideband-$v-x86_64-linux.rpm"
+```
+
+Only root can change what they install. An earlier package is replaced by
+installing the new one over it. An AppImage is on the
+[latest release](https://github.com/lambdasistemi/sideband/releases/latest) too.
 
 The hub daemon runs per machine. Either `tg daemon start`, or on
 NixOS:
