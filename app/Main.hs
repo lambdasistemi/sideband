@@ -9,6 +9,11 @@ module Main (main) where
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.IO qualified as TIO
+import GHC.IO.Encoding
+    ( mkTextEncoding
+    , setFileSystemEncoding
+    , setLocaleEncoding
+    )
 import Options.Applicative
 import Sideband.Commands
     ( cmdAsk
@@ -31,6 +36,7 @@ import Sideband.Daemon
     , daemonStatus
     , daemonStop
     )
+import System.IO (hSetEncoding, stderr, stdin, stdout, utf8)
 
 data Command
     = Send Bool [Text]
@@ -50,7 +56,13 @@ data Command
 data DaemonCmd = DRun | DStart | DStop | DStatus
 
 main :: IO ()
-main = run =<< execParser opts
+main = do
+    -- what this program reads and writes is UTF-8 whatever the locale of the
+    -- machine: outside C.UTF-8 it could not print its own help
+    setLocaleEncoding utf8
+    setFileSystemEncoding =<< mkTextEncoding "UTF-8//ROUNDTRIP"
+    mapM_ (`hSetEncoding` utf8) [stdin, stdout, stderr]
+    run =<< execParser opts
   where
     opts =
         info
