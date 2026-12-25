@@ -97,7 +97,7 @@ jobs:
           repositories: homebrew-tap
 
       - name: Build, smoke-test, and optionally publish Darwin Homebrew artifacts
-        uses: paolino/dev-assets/darwin-homebrew-release@f0b6965054349ee866e4a1261efd378594382058
+        uses: paolino/dev-assets/darwin-homebrew-release@07abcd52942737fd66999bc1516af5f4c665a31f
         with:
           mode: ${{ env.MODE }}
           tag: ${{ env.TAG }}
